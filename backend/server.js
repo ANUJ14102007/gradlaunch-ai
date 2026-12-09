@@ -1,10 +1,25 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 require('dotenv').config();
 
 const aiRoutes = require('./routes/ai');
 
 const app = express();
+app.use(helmet());
+
+const aiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    keyGenerator: () => 'global-ai-limit',
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: 'Too many requests. Please try again later.'
+    }
+});
 
 app.use(cors({
     origin: process.env.FRONTEND_URL ||
@@ -32,7 +47,28 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-app.use('/api/ai', aiRoutes);
+app.use('/api/ai', aiLimiter, (req, res, next) => {
+    const accessCode = process.env.DEMO_ACCESS_CODE;
+
+    if (!accessCode) {
+        if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+            return res.status(503).json({
+                success: false,
+                message: 'AI access is not configured.'
+            });
+        }
+        return next();
+    }
+
+    if (req.get('x-demo-access-code') !== accessCode) {
+        return res.status(401).json({
+            success: false,
+            message: 'Unauthorized access.'
+        });
+    }
+
+    next();
+}, aiRoutes);
 
 const PORT = process.env.PORT || 5000;
 
