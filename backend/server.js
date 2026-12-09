@@ -47,7 +47,7 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-app.use('/api/ai', aiLimiter, (req, res, next) => {
+app.use('/api/ai', (req, res, next) => {
     const accessCode = process.env.DEMO_ACCESS_CODE;
 
     if (!accessCode) {
@@ -68,7 +68,7 @@ app.use('/api/ai', aiLimiter, (req, res, next) => {
     }
 
     next();
-}, aiRoutes);
+}, aiLimiter, aiRoutes);
 
 const PORT = process.env.PORT || 5000;
 
