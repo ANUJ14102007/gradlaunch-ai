@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { BrainCircuit, LoaderCircle } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { BrainCircuit } from 'lucide-react';
 import { analyzeSkillGap } from '../services/api';
+import AIProcessingLoader from './AIProcessingLoader';
+import AIResultPanel from './AIResultPanel';
 
 export default function SkillGapAnalyzer() {
     const [skills, setSkills] = useState('');
@@ -57,11 +57,12 @@ export default function SkillGapAnalyzer() {
             <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 space-y-6">
 
                 <div>
-                    <label className="block mb-3 text-white">
+                    <label htmlFor="current-skills" className="block mb-3 text-white">
                         Your Current Skills
                     </label>
 
                     <textarea
+                        id="current-skills"
                         value={skills}
                         onChange={(e) => setSkills(e.target.value)}
                         placeholder="C, HTML, CSS, Python..."
@@ -71,11 +72,12 @@ export default function SkillGapAnalyzer() {
                 </div>
 
                 <div>
-                    <label className="block mb-3 text-white">
+                    <label htmlFor="target-role" className="block mb-3 text-white">
                         Target Job Role
                     </label>
 
                     <input
+                        id="target-role"
                         type="text"
                         value={targetRole}
                         onChange={(e) => setTargetRole(e.target.value)}
@@ -95,37 +97,20 @@ export default function SkillGapAnalyzer() {
                     disabled={loading}
                     className="flex w-full items-center justify-center gap-3 rounded-xl bg-violet-600 px-6 py-4 font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
                 >
-                    {loading ? (
-                        <LoaderCircle className="animate-spin" />
-                    ) : (
-                        <BrainCircuit />
-                    )}
-
                     {loading
-                        ? 'Analyzing Your Skills...'
-                        : 'Analyze My Skill Gap'}
+                        ? <AIProcessingLoader label="Analyzing your skills..." compact />
+                        : <><BrainCircuit />Analyze My Skill Gap</>}
                 </button>
 
             </div>
 
             {result && (
-                <div className="rounded-2xl border border-violet-500/30 bg-slate-900 p-6">
-
-                    <h2 className="mb-6 text-2xl font-bold text-violet-400">
-                        Your Personalized Skill Gap Analysis
-                    </h2>
-
-                    <div className="ai-response text-slate-200">
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            skipHtml
-                            disallowedElements={['img']}
-                        >
-                            {result.replace(/<br\s*\/?>/gi, ' ')}
-                        </ReactMarkdown>
-                    </div>
-
-                </div>
+                <AIResultPanel
+                    key={result}
+                    title="Your personalized skill intelligence"
+                    result={result}
+                    variant="skills"
+                />
             )}
 
         </div>

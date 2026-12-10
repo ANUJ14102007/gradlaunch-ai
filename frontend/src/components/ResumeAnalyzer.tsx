@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { FileText, LoaderCircle } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { FileText } from 'lucide-react';
 import { analyzeResume } from '../services/api';
+import AIProcessingLoader from './AIProcessingLoader';
+import AIResultPanel from './AIResultPanel';
 
 export default function ResumeAnalyzer() {
 
@@ -126,39 +126,20 @@ export default function ResumeAnalyzer() {
                     disabled={loading}
                     className="flex w-full items-center justify-center gap-3 rounded-xl bg-violet-600 px-6 py-4 font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
                 >
-                    {loading ? (
-                        <LoaderCircle className="animate-spin" />
-                    ) : (
-                        <FileText />
-                    )}
-
                     {loading
-                        ? 'Analyzing Your Resume...'
-                        : 'Analyze My Resume'}
+                        ? <AIProcessingLoader label="Reviewing your resume..." compact />
+                        : <><FileText />Analyze My Resume</>}
                 </button>
 
             </div>
 
             {result && (
-                <div className="rounded-2xl border border-violet-500/30 bg-slate-900 p-6">
-
-                    <h2 className="mb-6 text-2xl font-bold text-violet-400">
-                        Your AI Resume Analysis
-                    </h2>
-
-                    <div className="ai-response overflow-x-auto text-slate-200">
-
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            skipHtml
-                            disallowedElements={['img']}
-                        >
-                            {result.replace(/<br\s*\/?>/gi, ' ')}
-                        </ReactMarkdown>
-
-                    </div>
-
-                </div>
+                <AIResultPanel
+                    key={result}
+                    title="Your resume intelligence"
+                    result={result}
+                    variant="resume"
+                />
             )}
 
         </div>

@@ -10,13 +10,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.4",
+    "@react-three/fiber": "^9.8.2",
+    "@xyflow/react": "^13.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.89.0",
+    "mermaid": "^12.4.1",
+    "motion": "^15.0.2",
+    "recharts": "^3.11.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

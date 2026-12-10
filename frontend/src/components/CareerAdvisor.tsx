@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Sparkles, LoaderCircle } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { generateCareerGuidance } from '../services/api';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import AIProcessingLoader from './AIProcessingLoader';
+import AIResultPanel from './AIResultPanel';
 export default function CareerAdvisor() {
     const [education, setEducation] = useState('');
     const [skills, setSkills] = useState('');
@@ -110,12 +110,8 @@ export default function CareerAdvisor() {
                     className="flex w-full items-center justify-center gap-3 rounded-xl bg-violet-600 p-4 font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
                 >
                     {loading
-                        ? <LoaderCircle className="animate-spin" />
-                        : <Sparkles />}
-
-                    {loading
-                        ? 'Generating Career Guidance...'
-                        : 'Generate Career Guidance'}
+                        ? <AIProcessingLoader label="Generating career guidance..." compact />
+                        : <><Sparkles />Generate Career Guidance</>}
                 </button>
 
                 {error && (
@@ -125,23 +121,12 @@ export default function CareerAdvisor() {
             </div>
 
             {result && (
-                <div className="rounded-2xl border border-violet-500/30 bg-slate-900 p-6">
-
-                    <h2 className="mb-5 text-2xl font-bold text-violet-400">
-                        Your Personalized Career Guidance
-                    </h2>
-
-                    <div className="ai-response text-slate-200">
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            skipHtml
-                            disallowedElements={['img']}
-                        >
-                            {result.replace(/<br\s*\/?>/gi, ' ')}
-                        </ReactMarkdown>
-                    </div>
-
-                </div>
+                <AIResultPanel
+                    key={result}
+                    title="Your personalized career guidance"
+                    result={result}
+                    variant="career"
+                />
             )}
 
         </div>
