@@ -1,20 +1,58 @@
-function getDemoAccessCode(): string {
-    const savedCode = sessionStorage.getItem('demoAccessCode');
+const API_BASE_URL = (
+    import.meta.env.VITE_API_BASE_URL ||
+    'https://gradlaunch-ai-backend.onrender.com'
+).replace(/\/+$/, '');
 
-    if (savedCode) {
-        return savedCode;
+interface AIResponse {
+    success?: boolean;
+    result?: string;
+    message?: string;
+}
+
+async function postAI(path: string, payload: object): Promise<string> {
+    const accessCode = sessionStorage.getItem('demoAccessCode');
+    const sendRequest = (code?: string) =>
+        fetch(`${API_BASE_URL}/api/ai/${path}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(code ? { 'x-demo-access-code': code } : {})
+            },
+            body: JSON.stringify(payload)
+        });
+
+    let response = await sendRequest(accessCode || undefined);
+
+    if (response.status === 401) {
+        sessionStorage.removeItem('demoAccessCode');
+        const code = window.prompt('Enter GradLaunch AI Demo Access Code');
+
+        if (!code?.trim()) {
+            throw new Error('Demo access code is required in protected mode.');
+        }
+
+        sessionStorage.setItem('demoAccessCode', code.trim());
+        response = await sendRequest(code.trim());
+        if (response.status === 401) {
+            sessionStorage.removeItem('demoAccessCode');
+        }
     }
 
-    const code = window.prompt('Enter GradLaunch AI Demo Access Code');
-
-    if (!code?.trim()) {
-        throw new Error('Demo access code is required.');
+    let data: AIResponse;
+    try {
+        data = await response.json() as AIResponse;
+    } catch {
+        throw new Error('The AI service returned an invalid response.');
     }
 
-    sessionStorage.setItem('demoAccessCode', code.trim());
+    if (!response.ok || !data.success || typeof data.result !== 'string') {
+        throw new Error(data.message || 'Unable to complete the AI request.');
+    }
 
-    return code.trim();
-} interface CareerProfile {
+    return data.result;
+}
+
+interface CareerProfile {
     education: string;
     skills: string;
     goal: string;
@@ -23,27 +61,7 @@ function getDemoAccessCode(): string {
 export async function generateCareerGuidance(
     profile: CareerProfile
 ): Promise<string> {
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/career',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(profile)
-        }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-        throw new Error(
-            data.message || 'Unable to generate career guidance.'
-        );
-    }
-
-    return data.result;
+    return postAI('career', profile);
 }
 
 // Skill Gap Analyzer API
@@ -52,28 +70,7 @@ export async function analyzeSkillGap(data: {
     skills: string;
     targetRole: string;
 }): Promise<string> {
-
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/skill-gap',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to analyze skill gap.'
-        );
-    }
-
-    return result.result;
+    return postAI('skill-gap', data);
 }
 
 // Roadmap Generator API
@@ -84,28 +81,7 @@ export async function generateRoadmap(data: {
     duration: string;
     dailyHours: string;
 }): Promise<string> {
-
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/roadmap',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to generate roadmap.'
-        );
-    }
-
-    return result.result;
+    return postAI('roadmap', data);
 }
 // Resume Analyzer API
 
@@ -113,28 +89,7 @@ export async function analyzeResume(data: {
     resumeText: string;
     targetRole: string;
 }): Promise<string> {
-
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/resume',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to analyze resume.'
-        );
-    }
-
-    return result.result;
+    return postAI('resume', data);
 }
 
 // Mock Interview API
@@ -144,28 +99,7 @@ export async function generateMockInterview(data: {
     experienceLevel: string;
     interviewType: string;
 }): Promise<string> {
-
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/interview',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to generate mock interview.'
-        );
-    }
-
-    return result.result;
+    return postAI('interview', data);
 }
 // AI Chat Assistant API
 
@@ -176,26 +110,5 @@ export async function sendChatMessage(data: {
         content: string;
     }[];
 }): Promise<string> {
-
-    const response = await fetch(
-        'https://gradlaunch-ai-backend.onrender.com/api/ai/chat',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-demo-access-code': getDemoAccessCode()
-            },
-            body: JSON.stringify(data)
-        }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to generate AI response.'
-        );
-    }
-
-    return result.result;
+    return postAI('chat', data);
 }
