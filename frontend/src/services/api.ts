@@ -8,7 +8,7 @@ export async function generateCareerGuidance(
     profile: CareerProfile
 ): Promise<string> {
     const response = await fetch(
-        'http://localhost:5000/api/ai/career',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/career',
         {
             method: 'POST',
             headers: {
@@ -37,7 +37,7 @@ export async function analyzeSkillGap(data: {
 }): Promise<string> {
 
     const response = await fetch(
-        'http://localhost:5000/api/ai/skill-gap',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/skill-gap',
         {
             method: 'POST',
             headers: {
@@ -68,7 +68,7 @@ export async function generateRoadmap(data: {
 }): Promise<string> {
 
     const response = await fetch(
-        'http://localhost:5000/api/ai/roadmap',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/roadmap',
         {
             method: 'POST',
             headers: {
@@ -96,7 +96,7 @@ export async function analyzeResume(data: {
 }): Promise<string> {
 
     const response = await fetch(
-        'http://localhost:5000/api/ai/resume',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/resume',
         {
             method: 'POST',
             headers: {
@@ -126,7 +126,7 @@ export async function generateMockInterview(data: {
 }): Promise<string> {
 
     const response = await fetch(
-        'http://localhost:5000/api/ai/interview',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/interview',
         {
             method: 'POST',
             headers: {
@@ -157,7 +157,7 @@ export async function sendChatMessage(data: {
 }): Promise<string> {
 
     const response = await fetch(
-        'http://localhost:5000/api/ai/chat',
+        'https://gradlaunch-ai-backend.onrender.com/api/ai/chat',
         {
             method: 'POST',
             headers: {
