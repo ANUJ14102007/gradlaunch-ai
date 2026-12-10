@@ -1,4 +1,20 @@
-interface CareerProfile {
+function getDemoAccessCode(): string {
+    const savedCode = sessionStorage.getItem('demoAccessCode');
+
+    if (savedCode) {
+        return savedCode;
+    }
+
+    const code = window.prompt('Enter GradLaunch AI Demo Access Code');
+
+    if (!code?.trim()) {
+        throw new Error('Demo access code is required.');
+    }
+
+    sessionStorage.setItem('demoAccessCode', code.trim());
+
+    return code.trim();
+} interface CareerProfile {
     education: string;
     skills: string;
     goal: string;
@@ -12,7 +28,8 @@ export async function generateCareerGuidance(
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(profile)
         }
@@ -41,7 +58,8 @@ export async function analyzeSkillGap(data: {
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(data)
         }
@@ -72,7 +90,8 @@ export async function generateRoadmap(data: {
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(data)
         }
@@ -100,7 +119,8 @@ export async function analyzeResume(data: {
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(data)
         }
@@ -130,7 +150,8 @@ export async function generateMockInterview(data: {
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(data)
         }
@@ -161,7 +182,8 @@ export async function sendChatMessage(data: {
         {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-demo-access-code': getDemoAccessCode()
             },
             body: JSON.stringify(data)
         }
