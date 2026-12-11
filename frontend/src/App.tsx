@@ -60,6 +60,7 @@ const MockInterview = lazy(() => import('./components/MockInterview'))
 const AIChatAssistant = lazy(() => import('./components/AIChatAssistant'))
 const SettingsPage = lazy(() => import('./components/SettingsPage'))
 const CareerOrb = lazy(() => import('./components/CareerOrb'))
+const DevVisualizationGraph = lazy(() => import('./components/AIVisualizationGraph'))
 
 const features = [
   {
@@ -306,6 +307,16 @@ function App() {
   }
 
   function renderPage() {
+    if (
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).get('sampleGraph') === '1'
+    ) {
+      return (
+        <Suspense fallback={<ToolLoading />}>
+          <DevVisualizationGraph sections={[]} mode="flow" />
+        </Suspense>
+      )
+    }
     switch (activePage) {
       case 'AI Career Advisor': return <CareerAdvisor />
       case 'Skill Gap Analyzer': return <SkillGapAnalyzer />

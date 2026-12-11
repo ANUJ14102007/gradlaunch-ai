@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
 import dagre from '@dagrejs/dagre';
 import {
     Background,
     BaseEdge,
-    Controls,
     getBezierPath,
     Handle,
     MarkerType,
@@ -14,12 +12,15 @@ import {
     ReactFlowProvider,
     useEdgesState,
     useNodesState,
-    useReactFlow
+    useReactFlow,
+    useViewport
 } from '@xyflow/react';
 import type { Edge, EdgeProps, Node, NodeProps } from '@xyflow/react';
-import { Download, Expand, Minimize2, RotateCcw, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 import type { ResponseSection } from './AIVisualizationData';
+import DiagramNavigation from './DiagramNavigation';
+import type { DiagramDirection } from './DiagramNavigation';
 import '@xyflow/react/dist/style.css';
 
 type VisualNodeData = {
@@ -71,7 +72,7 @@ const nodeTypes = { glass: GlassNode };
 const edgeTypes = { glow: GlowEdge };
 const toneNames = ['violet', 'cyan', 'blue', 'pink', 'amber', 'teal'];
 
-function makeGraph(sections: ResponseSection[], mode: 'flow' | 'mind', direction: 'TB' | 'LR') {
+function makeGraph(sections: ResponseSection[], mode: 'flow' | 'mind', direction: DiagramDirection) {
     const listItems = sections.flatMap((section, index) => {
         const items = [...section.body.matchAll(/^\s*(?:[-*+]|\d+[.)])\s+(.+)$/gm)]
             .map(match => match[1].replace(/[`*_~]/g, '').trim())
@@ -89,8 +90,9 @@ function makeGraph(sections: ResponseSection[], mode: 'flow' | 'mind', direction
     const rootId = 'response-root';
     const graph = new dagre.graphlib.Graph();
     graph.setDefaultEdgeLabel(() => ({}));
+    const dagreDirection = direction === 'TD' ? 'TB' : direction;
     graph.setGraph({
-        rankdir: direction,
+        rankdir: dagreDirection,
         nodesep: mode === 'mind' ? 45 : 35,
         ranksep: mode === 'mind' ? 75 : 65,
         marginx: 40,
@@ -140,26 +142,6 @@ function makeGraph(sections: ResponseSection[], mode: 'flow' | 'mind', direction
     return { nodes, edges };
 }
 
-function downloadDiagram(nodes: VisualNode[], edges: VisualEdge[]) {
-    const exportData = {
-        format: 'GradLaunch visual diagram',
-        version: 1,
-        nodes: nodes.map(({ id, position, data }) => ({
-            id,
-            position,
-            label: data.label,
-            description: data.description
-        })),
-        edges: edges.map(({ id, source, target }) => ({ id, source, target }))
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'gradlaunch-diagram.json';
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function GraphFallback() {
     return (
         <div className="visual-fallback" role="status">
@@ -176,13 +158,88 @@ function InteractiveGraph({
     sections: ResponseSection[];
     mode: 'flow' | 'mind';
 }) {
-    const [direction, setDirection] = useState<'TB' | 'LR'>('TB');
-    const [fullscreen, setFullscreen] = useState(false);
+    const [direction, setDirection] = useState<DiagramDirection>('TD');
     const containerRef = useRef<HTMLDivElement>(null);
     const layout = useMemo(() => makeGraph(sections, mode, direction), [direction, mode, sections]);
     const [nodes, setNodes, onNodesChange] = useNodesState<VisualNode>(layout?.nodes ?? []);
     const [edges, setEdges, onEdgesChange] = useEdgesState<VisualEdge>(layout?.edges ?? []);
-    const { fitView, setNodes: updateNodes } = useReactFlow();
+    const { fitView, setNodes: updateNodes, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
+    const viewport = useViewport();
+
+    function escapeXml(value: string) {
+        return value.replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&apos;'
+        })[character] ?? character);
+    }
+
+    function createExportSvg() {
+        const minX = Math.min(...nodes.map(node => node.position.x));
+        const minY = Math.min(...nodes.map(node => node.position.y));
+        const maxX = Math.max(...nodes.map(node => node.position.x + 250));
+        const maxY = Math.max(...nodes.map(node => node.position.y + 110));
+        const width = Math.max(400, maxX - minX + 80);
+        const height = Math.max(300, maxY - minY + 80);
+        const offsetX = 40 - minX;
+        const offsetY = 40 - minY;
+        const nodeMarkup = nodes.map(node => {
+            const x = node.position.x + offsetX;
+            const y = node.position.y + offsetY;
+            const label = escapeXml(node.data.label);
+            return `<g><rect x="${x}" y="${y}" width="250" height="110" rx="18" fill="#11182f" stroke="#745fd1" stroke-width="2"/><text x="${x + 125}" y="${y + 52}" fill="#e7edff" font-family="Arial,sans-serif" font-size="14" text-anchor="middle">${label}</text></g>`;
+        }).join('');
+        const nodeById = new Map(nodes.map(node => [node.id, node]));
+        const edgeMarkup = edges.map(edge => {
+            const source = nodeById.get(edge.source);
+            const target = nodeById.get(edge.target);
+            if (!source || !target) return '';
+            const x1 = source.position.x + offsetX + 125;
+            const y1 = source.position.y + offsetY + 110;
+            const x2 = target.position.x + offsetX + 125;
+            const y2 = target.position.y + offsetY;
+            return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#67d8df" stroke-width="3"/>`;
+        }).join('');
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#080c1a"/>${edgeMarkup}${nodeMarkup}</svg>`;
+    }
+
+    function downloadBlob(blob: Blob, filename: string) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadSvg() {
+        downloadBlob(new Blob([createExportSvg()], { type: 'image/svg+xml;charset=utf-8' }), 'gradlaunch-response-graph.svg');
+    }
+
+    function downloadPng() {
+        const svgUrl = URL.createObjectURL(new Blob([createExportSvg()], { type: 'image/svg+xml;charset=utf-8' }));
+        const image = new Image();
+        image.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1200, image.naturalWidth * 2);
+            canvas.height = Math.max(800, image.naturalHeight * 2);
+            const context = canvas.getContext('2d');
+            if (!context) {
+                URL.revokeObjectURL(svgUrl);
+                return;
+            }
+            context.fillStyle = '#080c1a';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+                if (blob) downloadBlob(blob, 'gradlaunch-response-graph.png');
+            }, 'image/png');
+            URL.revokeObjectURL(svgUrl);
+        };
+        image.src = svgUrl;
+    }
 
     useEffect(() => {
         if (!layout) return;
@@ -191,12 +248,6 @@ function InteractiveGraph({
         const frame = window.requestAnimationFrame(() => { void fitView({ padding: 0.18, duration: 450 }); });
         return () => window.cancelAnimationFrame(frame);
     }, [fitView, layout, setEdges, setNodes]);
-
-    useEffect(() => {
-        const onFullscreenChange = () => setFullscreen(document.fullscreenElement === containerRef.current);
-        document.addEventListener('fullscreenchange', onFullscreenChange);
-        return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-    }, []);
 
     if (!layout) return <GraphFallback />;
 
@@ -207,14 +258,29 @@ function InteractiveGraph({
         ));
     };
 
-    function toggleFullscreen(event: MouseEvent<HTMLButtonElement>) {
-        event.stopPropagation();
-        if (document.fullscreenElement) void document.exitFullscreen();
-        else void containerRef.current?.requestFullscreen();
-    }
-
     return (
-        <div className={`visual-graph-shell visual-graph-${mode}${fullscreen ? ' is-fullscreen' : ''}`} ref={containerRef}>
+        <DiagramNavigation
+            containerRef={containerRef}
+            className={`visual-graph-shell visual-graph-${mode}`}
+            title={mode === 'mind' ? 'STRUCTURE FROM RESPONSE' : 'SOURCE-ORDERED RELATIONSHIPS'}
+            directions={mode === 'flow' ? ['TD', 'BT', 'LR', 'RL'] : undefined}
+            direction={direction}
+            onDirectionChange={setDirection}
+            zoomPercent={viewport.zoom * 100}
+            onMove={(x, y) => {
+                const current = getViewport();
+                void setViewport({ ...current, x: current.x + x, y: current.y + y }, { duration: 180 });
+            }}
+            onZoomIn={() => void zoomIn({ duration: 180 })}
+            onZoomOut={() => void zoomOut({ duration: 180 })}
+            onReset={() => {
+                if (layout) setNodes(layout.nodes.map(node => ({ ...node, data: { ...node.data, expanded: false } })));
+                void fitView({ padding: 0.18, duration: 450 });
+            }}
+            onFit={() => void fitView({ padding: 0.18, duration: 450 })}
+            onDownloadPng={downloadPng}
+            onDownloadSvg={downloadSvg}
+        >
             <svg className="visual-defs" aria-hidden="true">
                 <defs>
                     <linearGradient id="visual-edge-gradient">
@@ -223,26 +289,6 @@ function InteractiveGraph({
                     </linearGradient>
                 </defs>
             </svg>
-            <div className="visual-graph-toolbar">
-                <span>{mode === 'mind' ? 'STRUCTURE FROM RESPONSE' : 'SOURCE-ORDERED RELATIONSHIPS'}</span>
-                <label>
-                    Layout
-                    <select value={direction} onChange={event => setDirection(event.target.value as 'TB' | 'LR')} aria-label="Diagram layout direction">
-                        <option value="TB">Vertical</option>
-                        <option value="LR">Horizontal</option>
-                    </select>
-                </label>
-                <button type="button" onClick={() => void fitView({ padding: 0.18, duration: 450 })} title="Fit view"><Expand size={14} /> Fit</button>
-                <button type="button" onClick={() => {
-                    if (layout) setNodes(layout.nodes.map(node => ({ ...node, data: { ...node.data, expanded: false } })));
-                    void fitView({ padding: 0.18, duration: 450 });
-                }} title="Reset layout"><RotateCcw size={14} /> Reset</button>
-                <button type="button" onClick={() => downloadDiagram(nodes, edges)} title="Export diagram data"><Download size={14} /> Export</button>
-                <button type="button" onClick={toggleFullscreen} title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
-                    {fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}
-                    {fullscreen ? 'Exit' : 'Full screen'}
-                </button>
-            </div>
             <div className="visual-flow-canvas">
                 <ReactFlow
                     nodes={nodes.map(node => ({
@@ -255,6 +301,10 @@ function InteractiveGraph({
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     fitView
+                    panOnDrag
+                    panOnScroll={false}
+                    zoomOnScroll
+                    zoomOnPinch
                     minZoom={0.2}
                     maxZoom={1.8}
                     proOptions={{ hideAttribution: true }}
@@ -266,10 +316,9 @@ function InteractiveGraph({
                         pannable
                         zoomable
                     />
-                    <Controls showInteractive={false} />
                 </ReactFlow>
             </div>
-        </div>
+        </DiagramNavigation>
     );
 }
 
@@ -280,9 +329,17 @@ export default function AIVisualizationGraph({
     sections: ResponseSection[];
     mode: 'flow' | 'mind';
 }) {
+    const visibleSections = import.meta.env.DEV &&
+        new URLSearchParams(window.location.search).get('sampleGraph') === '1'
+            ? [
+                { title: 'Explore', body: '- Discover interests\n- Research roles', level: 1 },
+                { title: 'Build', body: '- Learn core skills\n- Complete projects', level: 2 },
+                { title: 'Launch', body: '- Prepare applications\n- Practice interviews', level: 2 }
+            ]
+            : sections;
     return (
         <ReactFlowProvider>
-            <InteractiveGraph sections={sections} mode={mode} />
+            <InteractiveGraph sections={visibleSections} mode={mode} />
         </ReactFlowProvider>
     );
 }

@@ -11,15 +11,28 @@ interface AIResponse {
 
 async function postAI(path: string, payload: object): Promise<string> {
     const accessCode = sessionStorage.getItem('demoAccessCode');
-    const sendRequest = (code?: string) =>
-        fetch(`${API_BASE_URL}/api/ai/${path}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(code ? { 'x-demo-access-code': code } : {})
-            },
-            body: JSON.stringify(payload)
-        });
+    const sendRequest = async (code?: string) => {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 60000);
+        try {
+            return await fetch(`${API_BASE_URL}/api/ai/${path}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(code ? { 'x-demo-access-code': code } : {})
+                },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+        } catch (error) {
+            if (error instanceof DOMException && error.name === 'AbortError') {
+                throw new Error('The AI service timed out. Please try again.');
+            }
+            throw new Error('Unable to reach the AI service. Check your connection and try again.');
+        } finally {
+            window.clearTimeout(timeoutId);
+        }
+    };
 
     let response = await sendRequest(accessCode || undefined);
 

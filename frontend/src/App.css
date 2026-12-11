@@ -726,7 +726,7 @@
 .visual-flow-canvas { width: 100%; height: 483px; }
 .is-fullscreen .visual-flow-canvas { height: calc(100vh - 49px); }
 .visual-flow-canvas .react-flow { background: transparent; }
-.visual-flow-canvas .react-flow__controls { overflow: hidden; border: 1px solid rgba(148, 161, 206, .17); border-radius: 9px; box-shadow: 0 8px 20px rgba(0,0,0,.22); }
+.visual-flow-canvas .react-flow__controls { display: none; }
 .visual-flow-canvas .react-flow__controls-button { width: 27px; height: 27px; border-bottom-color: rgba(148, 161, 206, .12); background: rgba(16, 23, 45, .94); fill: #c1cce5; }
 .visual-flow-canvas .react-flow__controls-button:hover { background: #252c4d; }
 .visual-flow-canvas .react-flow__minimap { overflow: hidden; border: 1px solid rgba(148, 161, 206, .17); border-radius: 9px; background: rgba(13, 19, 40, .9); }
@@ -781,8 +781,161 @@
 .visual-fallback p { margin: 0; font-size: 10px; line-height: 1.65; }
 .mermaid-diagram { display: flex; justify-content: center; max-width: 100%; overflow: auto; margin: 14px 0; padding: 13px; border: 1px solid rgba(139, 151, 208, .16); border-radius: 12px; background: rgba(6, 11, 25, .62); }
 .mermaid-diagram svg { width: auto; max-width: 100%; height: auto; }
-.mermaid-fallback { margin: 12px 0; }
-.mermaid-fallback p { color: #e6b5b8; font-size: 10px; }
+.diagram-navigation-root {
+  position: relative;
+  overflow: hidden;
+  min-height: 535px;
+  border: 1px solid rgba(133, 154, 210, .17);
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(119, 89, 217, .12), transparent 35%),
+    radial-gradient(ellipse at 90% 90%, rgba(64, 194, 206, .08), transparent 37%),
+    rgba(5, 10, 25, .76);
+  box-shadow: inset 0 1px rgba(255,255,255,.035), 0 18px 38px rgba(0,0,0,.17);
+}
+.diagram-navigation-root.is-fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  border: 0;
+  border-radius: 0;
+  background: #080c1a;
+}
+.diagram-navigation-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  min-height: 49px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid rgba(173, 191, 239, .22);
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.015) 38%, rgba(108, 232, 231, .045)),
+    rgba(9, 14, 32, .82);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -1px 0 rgba(111, 102, 217, .09),
+    0 14px 34px rgba(0,0,0,.38),
+    0 0 24px rgba(123, 93, 226, .08);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  transform: translateX(-50%);
+}
+.diagram-navigation-toolbar::before {
+  content: '';
+  position: absolute;
+  inset: 1px 10% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(220, 247, 255, .46), transparent);
+  pointer-events: none;
+}
+.diagram-toolbar-title {
+  margin-right: auto;
+  color: #94a3c4;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .9px;
+}
+.diagram-control-group,
+.diagram-direction-control,
+.diagram-export-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.diagram-navigation-toolbar button,
+.diagram-direction-control {
+  display: inline-flex;
+  min-height: 31px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid rgba(148, 164, 210, .16);
+  border-radius: 9px;
+  background: rgba(255,255,255,.035);
+  color: #bec9e2;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, color .16s ease;
+}
+.diagram-navigation-toolbar button {
+  width: 31px;
+  padding: 0;
+  cursor: pointer;
+}
+.diagram-navigation-toolbar button svg { width: 14px; height: 14px; }
+.diagram-navigation-toolbar button:hover,
+.diagram-navigation-toolbar button:focus-visible {
+  border-color: rgba(109, 218, 227, .55);
+  background: linear-gradient(135deg, rgba(145, 111, 245, .18), rgba(76, 207, 219, .12));
+  color: #dcffff;
+  outline: none;
+  transform: translateY(-1px);
+}
+.diagram-direction-control { padding: 0 7px; color: #aebbd4; font-size: 8px; }
+.diagram-direction-control select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #dfe8ff;
+  font: inherit;
+}
+.diagram-direction-control option { background: #141a32; }
+.diagram-zoom-value {
+  min-width: 42px;
+  color: #9ef1f1;
+  text-align: center;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.diagram-export-wrap { position: relative; }
+.diagram-export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(148,164,210,.2);
+  border-radius: 9px;
+  background: rgba(9,14,32,.96);
+  box-shadow: 0 12px 28px rgba(0,0,0,.35);
+}
+.diagram-export-menu button { width: 58px; }
+.diagram-navigation-root .mermaid-diagram {
+  width: 100%;
+  height: 483px;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
+}
+.diagram-navigation-root .mermaid-diagram:active { cursor: grabbing; }
+.diagram-navigation-root .mermaid-diagram-content {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center;
+  transition: transform .12s ease-out;
+  pointer-events: none;
+}
+.diagram-navigation-root.is-fullscreen .mermaid-diagram,
+.diagram-navigation-root.is-fullscreen .visual-flow-canvas { height: calc(100vh - 49px); }
+.mermaid-fallback { margin: 12px 0; padding: 14px; border: 1px solid rgba(139, 151, 208, .2); border-radius: 12px; background: rgba(14, 22, 43, .6); color: #b6c0d8; }
+.mermaid-fallback strong { display: block; margin-bottom: 5px; color: #dedfff; font-size: 11px; }
+.mermaid-fallback p { color: #b6c0d8; font-size: 10px; line-height: 1.6; }
 .mermaid-fallback pre { max-width: 100%; overflow: auto; }
 .chat-message-card .visual-mode-switcher { margin: 0 0 12px; }
 .chat-message-card .visual-mode-switcher button { min-height: 27px; padding: 0 7px; font-size: 8px; }
@@ -807,6 +960,14 @@
   .visual-graph-toolbar > span { width: 100%; }
   .visual-graph-toolbar button, .visual-graph-toolbar label { min-height: 27px; padding: 0 6px; font-size: 8px; }
   .visual-flow-canvas { height: 414px; }
+  .diagram-navigation-root { min-height: 465px; }
+  .diagram-navigation-toolbar { gap: 4px; padding: 6px; }
+  .diagram-toolbar-title { width: 100%; }
+  .diagram-control-group { max-width: 100%; flex-wrap: wrap; }
+  .diagram-navigation-toolbar button { width: 29px; min-height: 29px; }
+  .diagram-direction-control { min-height: 29px; }
+  .diagram-zoom-value { min-width: 38px; }
+  .diagram-navigation-root .mermaid-diagram { height: 414px; }
   .visual-dashboard-metrics { grid-template-columns: 1fr; }
   .visual-dashboard-metrics article { min-height: 74px; }
   .visual-chart { height: 205px; }
